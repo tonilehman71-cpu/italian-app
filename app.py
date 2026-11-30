@@ -1,4 +1,3 @@
-
 import random
 import streamlit as st
 
@@ -8,81 +7,155 @@ st.title("🍝 Italienischer Menü-Berater")
 
 st.info(
     "ℹ️ **Hinweis:** Unser Restaurant ist komplett alkoholfrei. "
-    "Wir servieren dir gerne verschiedene Wassersorten "
-    "und italienische Erfrischungsgetränke!"
+    "Wir servieren dir gerne verschiedene Wassersorten, "
+    "italienische Erfrischungsgetränke und Kaffeespezialitäten!"
 )
 
-# Speisekarte
+# Erweiterte Speisekarte mit Preisen und Vegan-Option
 speisekarte = [
     {
         "name": "Spaghetti Carbonara",
         "kategorie": "Pasta",
+        "preis": 13.50,
         "vegetarisch": False,
+        "vegan": False,
         "scharf": False,
         "leicht": False,
     },
     {
         "name": "Penne all'Arrabbiata",
         "kategorie": "Pasta",
+        "preis": 11.50,
         "vegetarisch": True,
+        "vegan": True,
         "scharf": True,
         "leicht": True,
     },
     {
-        "name": "Pizza Margherita",
-        "kategorie": "Pizza",
+        "name": "Tagliatelle al Tartufo (Trüffel)",
+        "kategorie": "Pasta",
+        "preis": 16.90,
         "vegetarisch": True,
+        "vegan": False,
         "scharf": False,
         "leicht": False,
     },
     {
+        "name": "Pizza Margherita",
+        "kategorie": "Pizza",
+        "preis": 10.50,
+        "vegetarisch": True,
+        "vegan": False,
+        "scharf": False,
+        "leicht": False,
+    },
+    {
+        "name": "Pizza Marinara (ohne Käse)",
+        "kategorie": "Pizza",
+        "preis": 9.50,
+        "vegetarisch": True,
+        "vegan": True,
+        "scharf": False,
+        "leicht": True,
+    },
+    {
         "name": "Pizza Diavola",
         "kategorie": "Pizza",
+        "preis": 13.90,
         "vegetarisch": False,
+        "vegan": False,
         "scharf": True,
         "leicht": False,
     },
     {
         "name": "Caprese (Tomate-Mozzarella)",
         "kategorie": "Antipasti",
+        "preis": 9.90,
         "vegetarisch": True,
+        "vegan": False,
+        "scharf": False,
+        "leicht": True,
+    },
+    {
+        "name": "Bruschetta Classica",
+        "kategorie": "Antipasti",
+        "preis": 7.50,
+        "vegetarisch": True,
+        "vegan": True,
         "scharf": False,
         "leicht": True,
     },
     {
         "name": "Risotto ai Funghi",
         "kategorie": "Risotto",
+        "preis": 14.50,
         "vegetarisch": True,
+        "vegan": False,
         "scharf": False,
         "leicht": False,
     },
 ]
 
-# Alkoholfreie Getränkekarte
+# Erweiterte alkoholfreie Getränkekarte mit Preisen
 getraenkekarte = [
     {
-        "name": "Acqua Panna (Stilles Mineralwasser)",
+        "name": "Acqua Panna (Stilles Mineralwasser, 0,5l)",
         "kategorie": "Wasser",
+        "preis": 3.50,
     },
     {
-        "name": "San Pellegrino (Mineralwasser mit Kohlensäure)",
+        "name": "San Pellegrino (Mineralwasser mit Kohlensäure, 0,5l)",
         "kategorie": "Wasser",
+        "preis": 3.50,
     },
     {
         "name": "San Pellegrino Limonata (Zitronenlimonade)",
         "kategorie": "Erfrischungsgetränk",
+        "preis": 4.20,
     },
     {
         "name": "San Pellegrino Aranciata Rossa (Blutorange)",
         "kategorie": "Erfrischungsgetränk",
+        "preis": 4.20,
     },
     {
         "name": "Chinotto (Italienische Bitterorangen-Limonade)",
         "kategorie": "Erfrischungsgetränk",
+        "preis": 4.50,
     },
     {
         "name": "Hausgemachter Pfirsich-Eistee",
         "kategorie": "Erfrischungsgetränk",
+        "preis": 4.80,
+    },
+    {
+        "name": "Espresso Macchiato",
+        "kategorie": "Kaffee",
+        "preis": 2.90,
+    },
+    {
+        "name": "Cappuccino",
+        "kategorie": "Kaffee",
+        "preis": 3.80,
+    },
+]
+
+# Neue Dessertkarte (Dolci)
+dessertkarte = [
+    {
+        "name": "Hausgemachtes Tiramisù (ohne Alkohol)",
+        "preis": 6.50,
+        "vegan": False,
+    },
+    {
+        "name": "Panna Cotta mit Beerensoße",
+        "preis": 5.90,
+        "vegan": False,
+    },
+    {
+        "name": "Zitronensorbet (Sorbetto al Limone)",
+        "preis": 5.20,
+        "vegan": True,
     },
 ]
 
@@ -94,65 +167,95 @@ kategorie = st.selectbox(
     ["Egal", "Pasta", "Pizza", "Antipasti", "Risotto"]
 )
 
-nur_veggie = st.checkbox("Nur vegetarisch")
-soll_scharf = st.checkbox("Darf scharf sein")
-eher_leicht = st.checkbox("Lieber etwas Leichtes")
+col1, col2 = st.columns(2)
+with col1:
+    nur_veggie = st.checkbox("Nur vegetarisch")
+    nur_vegan = st.checkbox("Nur vegan")
+with col2:
+    soll_scharf = st.checkbox("Darf scharf sein")
+    eher_leicht = st.checkbox("Lieber etwas Leichtes")
 
 # Auswahl der Getränke
 st.subheader("🥤 Dein alkoholfreies Getränk")
 
 getraenke_wunsch = st.radio(
     "Was möchtest du dazu trinken?",
-    ["Egal", "Wasser", "Erfrischungsgetränk"],
+    ["Egal", "Wasser", "Erfrischungsgetränk", "Kaffee"],
     horizontal=True
 )
 
+# Option für Dessert
+st.subheader("🍨 Darf es noch ein Dessert sein?")
+mit_dessert = st.checkbox("Ja, bitte ein passendes Dolce empfehlen!")
+
 # Empfehlung erstellen
-if st.button("Menü empfehlen!"):
+if st.button("Menü empfehlen!", type="primary"):
 
     # Passende Gerichte filtern
     treffer_essen = []
-
     for gericht in speisekarte:
-
         if kategorie != "Egal" and gericht["kategorie"] != kategorie:
             continue
-
         if nur_veggie and not gericht["vegetarisch"]:
             continue
-
+        if nur_vegan and not gericht["vegan"]:
+            continue
         if soll_scharf and not gericht["scharf"]:
             continue
-
         if eher_leicht and not gericht["leicht"]:
             continue
-
-        treffer_essen.append(gericht["name"])
+        treffer_essen.append(gericht)
 
     # Passende Getränke filtern
     treffer_getraenke = [
-        getraenk["name"]
-        for getraenk in getraenkekarte
+        getraenk for getraenk in getraenkekarte
         if getraenke_wunsch == "Egal"
         or getraenk["kategorie"] == getraenke_wunsch
     ]
 
+    # Passende Desserts filtern
+    treffer_desserts = [
+        dessert for dessert in dessertkarte
+        if not nur_vegan or dessert["vegan"]
+    ]
+
     # Ergebnisse anzeigen
     if treffer_essen and treffer_getraenke:
-
         empfehlung_essen = random.choice(treffer_essen)
         empfehlung_getraenk = random.choice(treffer_getraenke)
+        gesamtpreis = empfehlung_essen["preis"] + empfehlung_getraenk["preis"]
 
-        st.success(
-            f"Unsere Empfehlung für dich:\n\n"
-            f"🍽️ **Gericht:** {empfehlung_essen}\n\n"
-            f"🥤 **Alkoholfreies Getränk:** {empfehlung_getraenk}"
+        text = (
+            f"### 🎉 Deine persönliche Menü-Empfehlung:\n\n"
+            f"🍽️ **Gericht:** {empfehlung_essen['name']} ({empfehlung_essen['preis']:.2f} €)\n\n"
+            f"🥤 **Getränk:** {empfehlung_getraenk['name']} ({empfehlung_getraenk['preis']:.2f} €)\n\n"
         )
 
+        if mit_dessert and treffer_desserts:
+            empfehlung_dessert = random.choice(treffer_desserts)
+            gesamtpreis += empfehlung_dessert["preis"]
+            text += f"🍨 **Dessert:** {empfehlung_dessert['name']} ({empfehlung_dessert['preis']:.2f} €)\n\n"
+
+        text += f"---\n💰 **Gesamtpreis:** **{gesamtpreis:.2f} €**"
+
+        st.success(text)
     else:
         st.warning(
-            "Leider passt kein Gericht exakt zu diesen Filtern."
+            "Leider passt kein Gericht exakt zu diesen Filtern. "
+            "Versuche, einen der Haken wieder herauszunehmen!"
         )
+
+# Komplette Speisekarte zum Aufklappen
+with st.expander("📖 Komplette Speise- & Getränkekarte ansehen"):
+    st.markdown("**Speisen:**")
+    for g in speisekarte:
+        st.write(f"- {g['name']} ({g['kategorie']}) – **{g['preis']:.2f} €**")
+    st.markdown("**Getränke:**")
+    for tr in getraenkekarte:
+        st.write(f"- {tr['name']} – **{tr['preis']:.2f} €**")
+    st.markdown("**Desserts:**")
+    for d in dessertkarte:
+        st.write(f"- {d['name']} – **{d['preis']:.2f} €**")
 
 # Hinweis am Ende
 st.caption("🇮🇹 Buon appetito! Wir freuen uns auf deinen Besuch!")
