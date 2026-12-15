@@ -1,3 +1,13 @@
+
+import json
+import streamlit as st
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=st.secrets["CHATAI_API_KEY"],
+        base_url="https://chat-ai.academiccloud.de/v1",
+        )
+
 import random
 import streamlit as st
 
@@ -259,3 +269,27 @@ with st.expander("📖 Komplette Speise- & Getränkekarte ansehen"):
 
 # Hinweis am Ende
 st.caption("🇮🇹 Buon appetito! Wir freuen uns auf deinen Besuch!")
+
+st.divider()
+st.subheader("KI-Menü-Berater (ChatAI)")
+
+wunsch = st.text_input(
+    "Beschreibe deinen Wunsch (z. B. 'etwas Leichtes, vegetarisch und nicht scharf'):"
+)
+
+if st.button("KI-Empfehlung anfordern") and wunsch:
+  with st.spinner("Der Menü-Berater überlegt..."):
+    response = client.chat.completions.create(
+        model="meta-llama-3.1-8b-instruct",
+        messages=[
+            {
+                "role": "system",
+                "content": "Du bist ein italienischer Menü-Berater. Empfiehl ausschließlich Gerichte und Getränke von der übergebenen Speisekarte.",
+            },
+            {
+                "role": "user",
+                "content": f"Speisekarte: {json.dumps(speisekarte, ensure_ascii=False)}\nWunsch: {wunsch}",
+            },
+        ],
+    )
+    st.write(response.choices[0].message.content)
