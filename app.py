@@ -284,11 +284,12 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
         messages=[
             {
                 "role": "system",
-                "content": "Du bist ein italienischer Menü-Berater. Empfiehl ausschließlich Gerichte und Getränke von der übergebenen Speisekarte.",
+                "content": "Du bist ein italienischer Menü-Berater. Empfiehl ausschließlich Gerichte und Getränke von der übergebenen Speisekarte und Dessertkarte.",
             },
             {
                 "role": "user",
-                "content": f"Speisekarte: {json.dumps(speisekarte, ensure_ascii=False)}\nWunsch: {wunsch}",
+                "content": f"Speisekarte: {json.dumps(speisekarte, ensure_ascii=False)}\nDessertkarte: {json.dumps(dessertkarte, ensure_ascii=False)}\nWunsch: {wunsch}",
+
             },
         ],
     )
