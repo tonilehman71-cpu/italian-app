@@ -302,7 +302,7 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
             "begruessung": "Herzliche, gesprächige Einleitung (3-4 Sätze), in der du auf die Nachricht des Gastes eingehst",
             "ausgewaehlte_artikel": [
                 {
-                    "name": "Exakter Name aus der Karte (inklusive Klammern!)", 
+                    "name": "Exakter Name aus der Karte",
                     "begruendung": "Ausführliche, leidenschaftliche Beschreibung (2-3 Sätze), warum das Gericht/Getränk perfekt passt"
                 }
             ],
