@@ -346,10 +346,16 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
             gesuchter_name = item["name"].strip()
             
             # Exakten Treffer oder Teil-Treffer (falls KI die Klammer vergisst) suchen
-            treffer = next(
-                (a for a in alle_artikel if a["name"].lower() == gesuchter_name.lower() or gesuchter_name.lower() in a["name"].lower()),
+                        treffer = next(
+                (
+                    a for a in alle_artikel
+                    if a["name"].lower() == gesuchter_name.lower()
+                    or gesuchter_name.lower() in a["name"].lower()
+                    or a["name"].lower() in gesuchter_name.lower()
+                ),
                 None
             )
+
             
             if treffer:
                 hat_artikel = True
