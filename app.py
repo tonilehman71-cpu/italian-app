@@ -278,19 +278,63 @@ wunsch = st.text_input(
 )
 
 if st.button("KI-Empfehlung anfordern") and wunsch:
-  with st.spinner("Der Menü-Berater überlegt..."):
-    response = client.chat.completions.create(
-        model="meta-llama-3.1-8b-instruct",
-        messages=[
-            {
-                "role": "system",
-                "content": "Du bist ein italienischer Menü-Berater. Empfiehl ausschließlich Gerichte und Getränke von der übergebenen Speisekarte und Dessertkarte.",
-            },
-            {
-                "role": "user",
-                "content": f"Speisekarte: {json.dumps(speisekarte, ensure_ascii=False)}\nDessertkarte: {json.dumps(dessertkarte, ensure_ascii=False)}\nWunsch: {wunsch}",
+    with st.spinner("Der Menü-Berater überlegt..."):
+        
+        # Alle Karten zusammenfassen, damit die KI auch die Getränke kennt!
+        alle_daten = {
+            "speisekarte": speisekarte,
+            "getraenkekarte": getraenkekarte,
+            "dessertkarte": dessertkarte
+        }
 
-            },
-        ],
-    )
-    st.write(response.choices[0].message.content)
+        system_prompt = """
+        Du bist ein präziser italienischer Menü-Berater. 
+        Wähle ausschließlich Artikel aus den übergebenen Listen (speisekarte, getraenkekarte, dessertkarte).
+        Erfinde NIEMALS Gerichte, Getränke, Preise oder Nährwerte dazu!
+        Halte dich strikt an die Eigenschaften (vegan, vegetarisch, scharf, leicht) aus den Daten.
+        
+        Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in exakt diesem Format:
+        {
+            "begruessung": "Kurze freundliche Einleitung passend zum Wunsch",
+            "ausgewaehlte_artikel": [
+                {"name": "Exakter Name aus der Karte", "begruendung": "Warum das zum Wunsch passt"}
+            ],
+            "budget_hinweis": "Kurzer Hinweis, falls ein Budget genannt wurde"
+        }
+        """
+
+        response = client.chat.completions.create(
+            model="meta-llama-3.1-8b-instruct",
+            response_format={"type": "json_object"},  # Erzwingt sauberes JSON
+            temperature=0.2,  # Weniger Kreativität = weniger Halluzinationen
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": f"Verfügbare Karten: {json.dumps(alle_daten, ensure_ascii=False)}\n\nKundenwunsch: {wunsch}",
+                },
+            ],
+        )
+
+        # JSON-Antwort der KI einlesen
+        ki_daten = json.loads(response.choices[0].message.content)
+
+        # Nachschlagewerk aller echten Preise aus deinen Python-Listen bauen
+        preisliste = {item["name"]: item["preis"] for item in (speisekarte + getraenkekarte + dessertkarte)}
+
+        # Ausgabe formatieren & Python rechnen lassen!
+        st.write(ki_daten.get("begruessung", ""))
+        
+        gesamtpreis = 0.0
+        for item in ki_daten.get("ausgewaehlte_artikel", []):
+            name = item["name"]
+            if name in preisliste:
+                preis = preisliste[name]
+                gesamtpreis += preis
+                st.markdown(f"* **{name}** ({preis:.2f} €) – *{item['begruendung']}*")
+            else:
+                # Falls das Modell doch etwas halluziniert, wird es hier abgefangen
+                st.warning(f"Hinweis: '{name}' wurde nicht auf der Karte gefunden.")
+
+        st.divider()
+        st.markdown(f"### 💰 Exakter Gesamtpreis: **{gesamtpreis:.2f} €**")
