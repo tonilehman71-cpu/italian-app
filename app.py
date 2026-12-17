@@ -111,32 +111,32 @@ getraenkekarte = [
     {
         "name": "Acqua Panna (Stilles Mineralwasser, 0,5l)",
         "kategorie": "Wasser",
-        "preis": 3.50,
+        "preis": 0.50,
     },
     {
         "name": "San Pellegrino (Mineralwasser mit Kohlensäure, 0,5l)",
         "kategorie": "Wasser",
-        "preis": 3.50,
+        "preis": 0.50,
     },
     {
         "name": "San Pellegrino Limonata (Zitronenlimonade)",
         "kategorie": "Erfrischungsgetränk",
-        "preis": 4.20,
+        "preis": 2.20,
     },
     {
         "name": "San Pellegrino Aranciata Rossa (Blutorange)",
         "kategorie": "Erfrischungsgetränk",
-        "preis": 4.20,
+        "preis": 2.20,
     },
     {
         "name": "Chinotto (Italienische Bitterorangen-Limonade)",
         "kategorie": "Erfrischungsgetränk",
-        "preis": 4.50,
+        "preis": 2.50,
     },
     {
         "name": "Hausgemachter Pfirsich-Eistee",
         "kategorie": "Erfrischungsgetränk",
-        "preis": 4.80,
+        "preis": 1.80,
     },
     {
         "name": "Espresso Macchiato",
@@ -146,7 +146,7 @@ getraenkekarte = [
     {
         "name": "Cappuccino",
         "kategorie": "Kaffee",
-        "preis": 3.80,
+        "preis": 2.80,
     },
 ]
 
