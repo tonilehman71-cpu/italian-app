@@ -271,43 +271,127 @@ with st.expander("📖 Komplette Speise- & Getränkekarte ansehen"):
 st.caption("🇮🇹 Buon appetito! Wir freuen uns auf deinen Besuch!")
 
 st.divider()
-st.subheader("KI-Menü-Berater (ChatAI)")
+st.subheader("💬 Chat mit Kellner Luigi")
 
-wunsch = st.text_input(
-    "Beschreibe deinen Wunsch (z. B. 'etwas Leichtes, vegetarisch und nicht scharf'):"
-)
-
-if st.button("KI-Empfehlung anfordern") and wunsch:
-    with st.spinner("Der Menü-Berater überlegt..."):
-        
-        # Alle Karten zusammenfassen, damit die KI auch die Getränke kennt!
-        alle_daten = {
-            "speisekarte": speisekarte,
-            "getraenkekarte": getraenkekarte,
-            "dessertkarte": dessertkarte
-        }
-
-        system_prompt = """
-        Du bist Luigi, ein leidenschaftlicher, herzlicher und gesprächiger italienischer Kellner und Menü-Berater. 
-        Du liebst gutes Essen, plauderst gerne charmant mit deinen Gästen (nutze ab und zu italienische Ausdrücke wie 'Benvenuto', 'Perfetto' oder 'Buon appetito') und erklärst ausführlich und bildhaft, warum deine Empfehlungen so gut schmecken.
-
-        WICHTIGE REGELN:
-        - Wenn der Gast nur Smalltalk macht (z. B. nach Fußball oder dem Wetter fragt) und noch kein Essen/Getränk sucht, antworte charmant in der 'begruessung', lasse 'ausgewaehlte_artikel' einfach als leere Liste [] und lade ihn im 'abschluss' herzlich zum Stöbern in der Karte ein!
-        - Wenn du etwas empfiehlst, wähle ausschließlich Artikel aus den übergebenen Listen (speisekarte, getraenkekarte, dessertkarte) und übernimm den EXAKTEN Namen inklusive Klammern!
-        - Erfinde NIEMALS Gerichte, Getränke, Preise oder falsche Zutaten dazu!
-        - Halte dich strikt an die Eigenschaften (vegan, vegetarisch, scharf, leicht) aus den Daten.
-        
-        Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in exakt diesem Format:
+# 1. Chat-Verlauf im Gedächtnis (session_state) anlegen, falls noch nicht vorhanden
+if "chat_verlauf" not in st.session_state:
+    st.session_state.chat_verlauf = [
         {
-            "begruessung": "Herzliche, gesprächige Einleitung (3-4 Sätze), in der du auf die Nachricht des Gastes eingehst",
-            "ausgewaehlte_artikel": [
-                {
-                    "name": "Exakter Name aus der Karte",
-                    "begruendung": "Ausführliche, leidenschaftliche Beschreibung (2-3 Sätze), warum das Gericht/Getränk perfekt passt"
-                }
-            ],
-            "abschluss": "Charmante Verabschiedung mit einem kleinen Tipp oder Wunsch für den Besuch (2-3 Sätze)"
+            "role": "assistant",
+            "content": "Benvenuto! Ich bin Luigi. Worauf hast du heute Appetit – darf es etwas Leichtes, Herzhaftes oder Veganes sein?"
         }
-        """
+    ]
 
-        response = 
+# Button zum Zurücksetzen des Gesprächs
+if st.button("🗑️ Neues Gespräch starten"):
+    st.session_state.chat_verlauf = [
+        {
+            "role": "assistant",
+            "content": "Benvenuto zurück! Womit darf ich dir heute eine Freude machen?"
+        }
+    ]
+    st.rerun()
+
+# 2. Alle bisherigen Nachrichten als Chat-Blasen anzeigen
+for nachricht in st.session_state.chat_verlauf:
+    avatar = "👨‍🍳" if nachricht["role"] == "assistant" else "🧑"
+    with st.chat_message(nachricht["role"], avatar=avatar):
+        st.markdown(nachricht["content"])
+
+# 3. Neues Eingabefeld unten auf der Seite
+if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
+    # Kunden-Nachricht anzeigen und im Verlauf speichern
+    st.session_state.chat_verlauf.append({"role": "user", "content": wunsch})
+    with st.chat_message("user", avatar="🧑"):
+        st.markdown(wunsch)
+
+    # KI-Antwort mit dem GESAMTEN bisherigen Verlauf generieren
+    with st.chat_message("assistant", avatar="👨‍🍳"):
+        with st.spinner("Luigi überlegt..."):
+            alle_daten = {
+                "speisekarte": speisekarte,
+                "getraenkekarte": getraenkekarte,
+                "dessertkarte": dessertkarte
+            }
+
+            system_prompt = f"""
+            Du bist Luigi, ein leidenschaftlicher, herzlicher und gesprächiger italienischer Kellner.
+            Du führst einen fortlaufenden Dialog mit deinem Gast und merkst dir alles, was er zuvor im Chat gesagt hat (z. B. Allergien, Vorlieben, Budget oder bereits gewählte Gerichte).
+
+            Verfügbare Karten:
+            {json.dumps(alle_daten, ensure_ascii=False)}
+
+            WICHTIGE REGELN:
+            - Beziehe dich auf den bisherigen Gesprächsverlauf! Wenn der Gast z. B. "Und dazu noch einen Cappuccino" sagt, nimm das vorige Gericht UND den Cappuccino in 'ausgewaehlte_artikel' auf.
+            - Bei reinem Smalltalk oder Rückfragen ohne konkrete Empfehlung lasse 'ausgewaehlte_artikel' als leere Liste [].
+            - Wähle ausschließlich Artikel aus den verfügbaren Karten und erfinde niemals Preise oder Zutaten dazu.
+
+            Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in exakt diesem Format:
+            {{
+                "begruessung": "Deine direkte, gesprächige Antwort auf die letzte Nachricht des Gastes (2-4 Sätze)",
+                "ausgewaehlte_artikel": [
+                    {{
+                        "name": "Exakter Name aus der Karte",
+                        "begruendung": "Kurze, leidenschaftliche Beschreibung (1-2 Sätze)"
+                    }}
+                ],
+                "abschluss": "Rückfrage oder charmanter Tipp, um den Dialog am Laufen zu halten (1-2 Sätze)"
+            }}
+            """
+
+            # System-Prompt + kompletter Chat-Verlauf an die API schicken
+            api_messages = [{"role": "system", "content": system_prompt}] + st.session_state.chat_verlauf
+
+            response = client.chat.completions.create(
+                model="meta-llama-3.1-8b-instruct",
+                response_format={"type": "json_object"},
+                temperature=0.6,
+                messages=api_messages,
+            )
+
+            ki_daten = json.loads(response.choices[0].message.content)
+
+            # Nachschlagewerk bauen
+            alle_artikel = (
+                [{**g, "typ": "essen"} for g in speisekarte]
+                + [{**tr, "typ": "getraenk"} for tr in getraenkekarte]
+                + [{**d, "typ": "dessert"} for d in dessertkarte]
+            )
+
+            # Antwort-Text für den Chat zusammenbauen & Python rechnen lassen
+            antwort_teile = []
+            if ki_daten.get("begruessung"):
+                antwort_teile.append(ki_daten["begruessung"])
+
+            gesamtpreis = 0.0
+            hat_artikel = False
+
+            for item in ki_daten.get("ausgewaehlte_artikel", []):
+                gesuchter_name = item["name"].strip()
+                treffer = next(
+                    (
+                        a for a in alle_artikel
+                        if a["name"].lower() == gesuchter_name.lower()
+                        or gesuchter_name.lower() in a["name"].lower()
+                        or a["name"].lower() in gesuchter_name.lower()
+                    ),
+                    None
+                )
+                if treffer:
+                    hat_artikel = True
+                    preis = treffer["preis"]
+                    gesamtpreis += preis
+                    emoji = "🍝" if treffer["typ"] == "essen" else ("🥤" if treffer["typ"] == "getraenk" else "🍨")
+                    antwort_teile.append(f"{emoji} **{treffer['name']}** ({preis:.2f} €) – {item['begruendung']}")
+
+            if ki_daten.get("abschluss"):
+                antwort_teile.append(ki_daten["abschluss"])
+
+            if hat_artikel:
+                antwort_teile.append(f"---\n💰 **Aktueller Gesamtpreis:** **{gesamtpreis:.2f} €**")
+
+            fertige_antwort = "\n\n".join(antwort_teile)
+            st.markdown(fertige_antwort)
+
+            # Luigis Antwort ebenfalls im Gedächtnis speichern!
+            st.session_state.chat_verlauf.append({"role": "assistant", "content": fertige_antwort})
