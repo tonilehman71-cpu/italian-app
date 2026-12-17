@@ -287,26 +287,32 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
             "dessertkarte": dessertkarte
         }
 
-        system_prompt = """
-        Du bist ein präziser italienischer Menü-Berater. 
-        Wähle ausschließlich Artikel aus den übergebenen Listen (speisekarte, getraenkekarte, dessertkarte).
-        Erfinde NIEMALS Gerichte, Getränke, Preise oder Nährwerte dazu!
-        Halte dich strikt an die Eigenschaften (vegan, vegetarisch, scharf, leicht) aus den Daten.
+                system_prompt = """
+        Du bist Luigi, ein leidenschaftlicher, herzlicher und gesprächiger italienischer Kellner und Menü-Berater. 
+        Du liebst gutes Essen, plauderst gerne charmant mit deinen Gästen (nutze ab und zu italienische Ausdrücke wie 'Benvenuto', 'Perfetto' oder 'Buon appetito') und erklärst ausführlich und bildhaft, warum deine Empfehlungen so gut schmecken und harmonieren.
+
+        WICHTIGE REGELN:
+        - Wähle ausschließlich Artikel aus den übergebenen Listen (speisekarte, getraenkekarte, dessertkarte).
+        - Erfinde NIEMALS Gerichte, Getränke, Preise oder falsche Zutaten dazu!
+        - Halte dich strikt an die Eigenschaften (vegan, vegetarisch, scharf, leicht) aus den Daten.
         
         Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in exakt diesem Format:
         {
-            "begruessung": "Kurze freundliche Einleitung passend zum Wunsch",
+            "begruessung": "Herzliche, gesprächige Einleitung (3-4 Sätze), in der du auf den Wunsch des Gastes eingehst",
             "ausgewaehlte_artikel": [
-                {"name": "Exakter Name aus der Karte", "begruendung": "Warum das zum Wunsch passt"}
+                {
+                    "name": "Exakter Name aus der Karte", 
+                    "begruendung": "Ausführliche, leidenschaftliche Beschreibung (2-3 Sätze), warum das Gericht/Getränk perfekt passt"
+                }
             ],
-            "budget_hinweis": "Kurzer Hinweis, falls ein Budget genannt wurde"
+            "abschluss": "Charmante Verabschiedung mit einem kleinen Tipp oder Wunsch für den Besuch (2-3 Sätze)"
         }
         """
 
         response = client.chat.completions.create(
             model="meta-llama-3.1-8b-instruct",
-            response_format={"type": "json_object"},  # Erzwingt sauberes JSON
-            temperature=0.2,  # Weniger Kreativität = weniger Halluzinationen
+            response_format={"type": "json_object"},
+            temperature=0.6,  # Mehr Charme und Gesprächigkeit, ohne zu halluzinieren!
             messages=[
                 {"role": "system", "content": system_prompt},
                 {
@@ -324,6 +330,7 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
 
         # Ausgabe formatieren & Python rechnen lassen!
         st.write(ki_daten.get("begruessung", ""))
+        st.write("")
         
         gesamtpreis = 0.0
         for item in ki_daten.get("ausgewaehlte_artikel", []):
@@ -331,10 +338,12 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
             if name in preisliste:
                 preis = preisliste[name]
                 gesamtpreis += preis
-                st.markdown(f"* **{name}** ({preis:.2f} €) – *{item['begruendung']}*")
+                st.markdown(f"🍝 **{name}** ({preis:.2f} €)\n\n{item['begruendung']}\n")
             else:
-                # Falls das Modell doch etwas halluziniert, wird es hier abgefangen
                 st.warning(f"Hinweis: '{name}' wurde nicht auf der Karte gefunden.")
+
+        if ki_daten.get("abschluss"):
+            st.write(ki_daten.get("abschluss"))
 
         st.divider()
         st.markdown(f"### 💰 Exakter Gesamtpreis: **{gesamtpreis:.2f} €**")
