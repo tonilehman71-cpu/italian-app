@@ -289,19 +289,20 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
 
         system_prompt = """
         Du bist Luigi, ein leidenschaftlicher, herzlicher und gesprächiger italienischer Kellner und Menü-Berater. 
-        Du liebst gutes Essen, plauderst gerne charmant mit deinen Gästen (nutze ab und zu italienische Ausdrücke wie 'Benvenuto', 'Perfetto' oder 'Buon appetito') und erklärst ausführlich und bildhaft, warum deine Empfehlungen so gut schmecken und harmonieren.
+        Du liebst gutes Essen, plauderst gerne charmant mit deinen Gästen (nutze ab und zu italienische Ausdrücke wie 'Benvenuto', 'Perfetto' oder 'Buon appetito') und erklärst ausführlich und bildhaft, warum deine Empfehlungen so gut schmecken.
 
         WICHTIGE REGELN:
-        - Wähle ausschließlich Artikel aus den übergebenen Listen (speisekarte, getraenkekarte, dessertkarte).
+        - Wenn der Gast nur Smalltalk macht (z. B. nach Fußball oder dem Wetter fragt) und noch kein Essen/Getränk sucht, antworte charmant in der 'begruessung', lasse 'ausgewaehlte_artikel' einfach als leere Liste [] und lade ihn im 'abschluss' herzlich zum Stöbern in der Karte ein!
+        - Wenn du etwas empfiehlst, wähle ausschließlich Artikel aus den übergebenen Listen (speisekarte, getraenkekarte, dessertkarte) und übernimm den EXAKTEN Namen inklusive Klammern!
         - Erfinde NIEMALS Gerichte, Getränke, Preise oder falsche Zutaten dazu!
         - Halte dich strikt an die Eigenschaften (vegan, vegetarisch, scharf, leicht) aus den Daten.
         
         Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in exakt diesem Format:
         {
-            "begruessung": "Herzliche, gesprächige Einleitung (3-4 Sätze), in der du auf den Wunsch des Gastes eingehst",
+            "begruessung": "Herzliche, gesprächige Einleitung (3-4 Sätze), in der du auf die Nachricht des Gastes eingehst",
             "ausgewaehlte_artikel": [
                 {
-                    "name": "Exakter Name aus der Karte", 
+                    "name": "Exakter Name aus der Karte (inklusive Klammern!)", 
                     "begruendung": "Ausführliche, leidenschaftliche Beschreibung (2-3 Sätze), warum das Gericht/Getränk perfekt passt"
                 }
             ],
@@ -312,7 +313,7 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
         response = client.chat.completions.create(
             model="meta-llama-3.1-8b-instruct",
             response_format={"type": "json_object"},
-            temperature=0.6,  # Mehr Charme und Gesprächigkeit, ohne zu halluzinieren!
+            temperature=0.6,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {
@@ -325,25 +326,44 @@ if st.button("KI-Empfehlung anfordern") and wunsch:
         # JSON-Antwort der KI einlesen
         ki_daten = json.loads(response.choices[0].message.content)
 
-        # Nachschlagewerk aller echten Preise aus deinen Python-Listen bauen
-        preisliste = {item["name"]: item["preis"] for item in (speisekarte + getraenkekarte + dessertkarte)}
+        # Nachschlagewerk aller echten Preise + Kategorien bauen
+        alle_artikel = []
+        for g in speisekarte:
+            alle_artikel.append({**g, "typ": "essen"})
+        for tr in getraenkekarte:
+            alle_artikel.append({**tr, "typ": "getraenk"})
+        for d in dessertkarte:
+            alle_artikel.append({**d, "typ": "dessert"})
 
         # Ausgabe formatieren & Python rechnen lassen!
         st.write(ki_daten.get("begruessung", ""))
         st.write("")
         
         gesamtpreis = 0.0
+        hat_artikel = False
+
         for item in ki_daten.get("ausgewaehlte_artikel", []):
-            name = item["name"]
-            if name in preisliste:
-                preis = preisliste[name]
+            gesuchter_name = item["name"].strip()
+            
+            # Exakten Treffer oder Teil-Treffer (falls KI die Klammer vergisst) suchen
+            treffer = next(
+                (a for a in alle_artikel if a["name"].lower() == gesuchter_name.lower() or gesuchter_name.lower() in a["name"].lower()),
+                None
+            )
+            
+            if treffer:
+                hat_artikel = True
+                preis = treffer["preis"]
                 gesamtpreis += preis
-                st.markdown(f"🍝 **{name}** ({preis:.2f} €)\n\n{item['begruendung']}\n")
+                emoji = "🍝" if treffer["typ"] == "essen" else ("🥤" if treffer["typ"] == "getraenk" else "🍨")
+                st.markdown(f"{emoji} **{treffer['name']}** ({preis:.2f} €)\n\n{item['begruendung']}\n")
             else:
-                st.warning(f"Hinweis: '{name}' wurde nicht auf der Karte gefunden.")
+                st.warning(f"Hinweis: '{gesuchter_name}' wurde nicht auf der Karte gefunden.")
 
         if ki_daten.get("abschluss"):
             st.write(ki_daten.get("abschluss"))
 
-        st.divider()
-        st.markdown(f"### 💰 Exakter Gesamtpreis: **{gesamtpreis:.2f} €**")
+        # Gesamtpreis nur anzeigen, wenn auch wirklich etwas empfohlen wurde!
+        if hat_artikel:
+            st.divider()
+            st.markdown(f"### 💰 Exakter Gesamtpreis: **{gesamtpreis:.2f} €**")
