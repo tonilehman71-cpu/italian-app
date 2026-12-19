@@ -465,7 +465,9 @@ if st.session_state.bewertungen:
     st.markdown("### 📝 Bisherige Rückmeldungen")
 
     likes = sum(1 for b in st.session_state.bewertungen if "Like" in b["bewertung"])
-st.divider()
+
+
+    st.divider()
 st.subheader("💬 Chat mit Kellner Luigi")
 
 # 1. Chat-Verlauf im Gedächtnis (session_state) anlegen, falls noch nicht vorhanden
