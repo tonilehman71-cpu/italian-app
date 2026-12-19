@@ -402,72 +402,8 @@ if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
 # ==============================================================================
 # 4. ZWEITE EINGABE: KUNDENBEWERTUNG (LIKE / DISLIKE) & KOMMENTAR-BEREICH
 # ==============================================================================
+
 st.divider()
-st.subheader("⭐ Bewertung & Gästebuch")
-
-if "bewertungen" not in st.session_state:
-    st.session_state.bewertungen = []
-
-with st.form("kunden_feedback_form", clear_on_submit=True):
-    bewertung_wahl = st.radio(
-        "Wie zufrieden warst du mit Luigi & deiner Beratung?",
-        options=["👍 Like", "👎 Dislike"],
-        horizontal=True
-    )
-    kommentar_text = st.text_area(
-        "Dein Kommentar an Luigi (Lob, Kritik oder Verbesserungsvorschläge):",
-        placeholder="z. B. Die Empfehlung war super, aber mir hat eine vegetarische Alternative gefehlt..."
-    )
-    absenden = st.form_submit_button("💬 Bewertung & Kommentar absenden")
-
-if absenden:
-    text_zum_senden = kommentar_text.strip()
-    if not text_zum_senden and bewertung_wahl == "👍 Like":
-        text_zum_senden = "Toller Service und leckere Empfehlungen!"
-    elif not text_zum_senden and bewertung_wahl == "👎 Dislike":
-        text_zum_senden = "Ich war mit der Beratung diesmal leider nicht ganz zufrieden."
-
-    with st.spinner("Luigi liest dein Feedback aufmerksam..."):
-        feedback_prompt = """
-        Du bist Kellner Luigi. Ein Gast hat dir gerade eine Bewertung (Like oder Dislike) und einen Kommentar hinterlassen.
-        
-        DEINE PERSÖNLICHKEIT BEI FEEDBACK:
-        - Selbstkritisch: Wenn der Gast ein Dislike gibt oder Kritik äußert, rede nichts schön, sondern reflektiere ehrlich, was du hättest besser machen können (z. B. besser zuhören, gezielter nachfragen oder passendere Alternativen vorschlagen).
-        - Kompromissfähig: Biete konstruktive Lösungen, Entgegenkommen und konkrete Verbesserungen für das nächste Mal an.
-        - Positiv & herzlich: Bleibe immer optimistisch, dankbar für die ehrliche Rückmeldung und charmant italienisch.
-        - Bei einem Like: Bedanke dich herzlich, bleibe aber bodenständig und offen für weitere Wünsche.
-
-        Antworte direkt als Luigi in 2 bis 4 warmherzigen, natürlichen Sätzen (kein JSON nötig).
-        """
-
-        feedback_nachricht = f"Bewertung des Gastes: {bewertung_wahl}\nKommentar des Gastes: {text_zum_senden}"
-
-        feedback_response = client.chat.completions.create(
-            model="meta-llama-3.1-8b-instruct",
-            temperature=0.7,
-            messages=[
-                {"role": "system", "content": feedback_prompt},
-                {"role": "user", "content": feedback_nachricht}
-            ],
-        )
-
-        luigi_reaktion = feedback_response.choices[0].message.content
-
-        st.session_state.bewertungen.insert(0, {
-            "bewertung": bewertung_wahl,
-            "kommentar": text_zum_senden,
-            "antwort": luigi_reaktion
-        })
-        st.rerun()
-
-# Bisherige Bewertungen & Luigis selbstkritische Antworten anzeigen
-if st.session_state.bewertungen:
-    st.markdown("### 📝 Bisherige Rückmeldungen")
-
-    likes = sum(1 for b in st.session_state.bewertungen if "Like" in b["bewertung"])
-
-
-    st.divider()
 st.subheader("💬 Chat mit Kellner Luigi")
 
 # 1. Chat-Verlauf im Gedächtnis (session_state) anlegen, falls noch nicht vorhanden
