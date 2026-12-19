@@ -399,137 +399,7 @@ if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
             st.session_state.chat_verlauf.append({"role": "assistant", "content": fertige_antwort})
 
 
-# ==============================================================================
-# 4. ZWEITE EINGABE: KUNDENBEWERTUNG (LIKE / DISLIKE) & KOMMENTAR-BEREICH
-# ==============================================================================
 
-st.divider()
-st.subheader("💬 Chat mit Kellner Luigi")
-
-# 1. Chat-Verlauf im Gedächtnis (session_state) anlegen, falls noch nicht vorhanden
-if "chat_verlauf" not in st.session_state:
-    st.session_state.chat_verlauf = [
-        {
-            "role": "assistant",
-            "content": "Benvenuto! Ich bin Luigi. Worauf hast du heute Appetit – darf es etwas Leichtes, Herzhaftes oder Veganes sein?"
-        }
-    ]
-
-# Button zum Zurücksetzen des Gesprächs
-if st.button("🗑️ Neues Gespräch starten"):
-    st.session_state.chat_verlauf = [
-        {
-            "role": "assistant",
-            "content": "Benvenuto zurück! Womit darf ich dir heute eine Freude machen?"
-        }
-    ]
-    st.rerun()
-
-# 2. Alle bisherigen Nachrichten als Chat-Blasen anzeigen
-for nachricht in st.session_state.chat_verlauf:
-    avatar = "👨‍🍳" if nachricht["role"] == "assistant" else "🧑"
-    with st.chat_message(nachricht["role"], avatar=avatar):
-        st.markdown(nachricht["content"])
-
-# 3. Neues Eingabefeld unten auf der Seite (Bestellung / Chat)
-if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
-    st.session_state.chat_verlauf.append({"role": "user", "content": wunsch})
-    with st.chat_message("user", avatar="🧑"):
-        st.markdown(wunsch)
-
-    with st.chat_message("assistant", avatar="👨‍🍳"):
-        with st.spinner("Luigi überlegt..."):
-            alle_daten = {
-                "speisekarte": speisekarte,
-                "getraenkekarte": getraenkekarte,
-                "dessertkarte": dessertkarte
-            }
-
-            system_prompt = f"""
-            Du bist Luigi, ein äußerst charmanter, sprachlich gewandter, überzeugender und gesprächiger italienischer Oberkellner.
-            Du führst einen herzlichen Dialog mit deinem Gast und merkst dir alles aus dem bisherigen Chat (Vorlieben, Wetter, Stimmung, Allergien, Budget oder bereits gewählte Artikel).
-
-            Verfügbare Karten:
-            {json.dumps(alle_daten, ensure_ascii=False)}
-
-            DEINE AUFGABEN & REGELN:
-            1. SITUATIONSGERECHTE EMPFEHLUNGEN (SEHR WICHTIG!):
-               - Sobald der Gast eine Situation, Stimmung, ein Wetter (z. B. "kalt", "müde", "Feierabend") oder einen Wunsch äußert, musstd du SOFORT konkrete, perfekt passende Artikel aus den Karten heraussuchen und in 'ausgewaehlte_artikel' eintragen! Gib niemals nur allgemeine Antworten ohne konkrete Gerichte/Getränke.
-               - Stelle nach Möglichkeit ein rundes Menü zusammen oder ergänze bestehende Wünsche sinnvoll (z. B. bei kaltem Wetter eine wärmende Hauptspeise + heißes Getränk + passendes Dessert).
-               - Beschreibe die Empfehlungen bildhaft, leidenschaftlich und appetitanregend, sodass dem Gast das Wasser im Mund zusammenläuft.
-            2. GEDÄCHTNIS IM DIALOG:
-               - Wenn der Gast weitere Artikel dazubestellt (z. B. "Dazu noch einen Espresso"), behalte alle bisherigen Artikel in 'ausgewaehlte_artikel' und füge die neuen hinzu.
-            3. ABSCHLUSS & VERABSCHIEDUNG:
-               - Solange der Gast noch beraten wird oder bestellt, beende deine Antwort in 'abschluss' IMMER mit der freundlichen Frage, ob er noch etwas essen oder trinken möchte (z. B. ein passendes Getränk oder ein süßes Dessert zum Abrunden).
-               - Wenn der Gast jedoch signalisiert, dass er nichts mehr möchte (z. B. "Nein danke", "Das war alles", "Ich bin satt", "Tschüss"), lasse 'ausgewaehlte_artikel' leer (oder belasse nur seine finale Bestellung, falls er sie gerade erst bestätigt hat) und verabschiede ihn in 'abschluss' besonders herzlich, höflich und auf italienische Art ("Grazie mille, buon appetito e arrivederci!").
-            4. KARTENTREUE:
-               - Verwende ausschließlich exakte Namen aus den verfügbaren Karten und erfinde keine Gerichte, Zutaten oder Preise.
-
-            Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt in exakt diesem Format:
-            {{
-                "begruessung": "Deine herzliche, sprachlich gewandte und gesprächige Reaktion auf die Nachricht des Gastes (2-4 Sätze)",
-                "ausgewaehlte_artikel": [
-                    {{
-                        "name": "Exakter Name aus der Karte",
-                        "begruendung": "Überzeugende, genussvolle Empfehlung passend zur Situation (1-2 Sätze)"
-                    }}
-                ],
-                "abschluss": "Freundliche Frage, ob noch etwas zu essen oder trinken gewünscht ist – ODER herzliche Verabschiedung, falls der Gast wunschlos glücklich ist (1-2 Sätze)"
-            }}
-            """
-
-            api_messages = [{"role": "system", "content": system_prompt}] + st.session_state.chat_verlauf
-
-            response = client.chat.completions.create(
-                model="meta-llama-3.1-8b-instruct",
-                response_format={"type": "json_object"},
-                temperature=0.7,
-                messages=api_messages,
-            )
-
-            ki_daten = json.loads(response.choices[0].message.content)
-
-            alle_artikel = (
-                [{**g, "typ": "essen"} for g in speisekarte]
-                + [{**tr, "typ": "getraenk"} for tr in getraenkekarte]
-                + [{**d, "typ": "dessert"} for d in dessertkarte]
-            )
-
-            antwort_teile = []
-            if ki_daten.get("begruessung"):
-                antwort_teile.append(ki_daten["begruessung"])
-
-            gesamtpreis = 0.0
-            hat_artikel = False
-
-            for item in ki_daten.get("ausgewaehlte_artikel", []):
-                gesuchter_name = item["name"].strip()
-                treffer = next(
-                    (
-                        a for a in alle_artikel
-                        if a["name"].lower() == gesuchter_name.lower()
-                        or gesuchter_name.lower() in a["name"].lower()
-                        or a["name"].lower() in gesuchter_name.lower()
-                    ),
-                    None
-                )
-                if treffer:
-                    hat_artikel = True
-                    preis = treffer["preis"]
-                    gesamtpreis += preis
-                    emoji = "🍝" if treffer["typ"] == "essen" else ("🥤" if treffer["typ"] == "getraenk" else "🍨")
-                    antwort_teile.append(f"{emoji} **{treffer['name']}** ({preis:.2f} €) – {item['begruendung']}")
-
-            if ki_daten.get("abschluss"):
-                antwort_teile.append(ki_daten["abschluss"])
-
-            if hat_artikel:
-                antwort_teile.append(f"---\n💰 **Aktueller Gesamtpreis:** **{gesamtpreis:.2f} €**")
-
-            fertige_antwort = "\n\n".join(antwort_teile)
-            st.markdown(fertige_antwort)
-
-            st.session_state.chat_verlauf.append({"role": "assistant", "content": fertige_antwort})
 
 
 # ==============================================================================
@@ -598,3 +468,17 @@ if st.session_state.bewertungen:
     st.markdown("### 📝 Bisherige Rückmeldungen")
 
     likes = sum(1 for b in st.session_state.bewertungen if "Like" in b["bewertung"])
+
+# Bisherige Bewertungen & Luigis selbstkritische Antworten anzeigen
+if st.session_state.bewertungen:
+    st.markdown("### 📝 Bisherige Rückmeldungen")
+
+    likes = sum(1 for b in st.session_state.bewertungen if "Like" in b["bewertung"])
+    dislikes = sum(1 for b in st.session_state.bewertungen if "Dislike" in b["bewertung"])
+    st.caption(f"Gesamt: **{likes}x 👍 Like** | **{dislikes}x 👎 Dislike**")
+
+    for eintrag in st.session_state.bewertungen:
+        with st.container(border=True):
+            st.markdown(f"**{eintrag['bewertung']}** – *Gast schrieb:* „{eintrag['kommentar']}“")
+            st.info(f"👨‍🍳 **Luigis Antwort:** {eintrag['antwort']}")
+
