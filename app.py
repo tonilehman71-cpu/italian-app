@@ -298,7 +298,7 @@ for nachricht in st.session_state.chat_verlauf:
     with st.chat_message(nachricht["role"], avatar=avatar):
         st.markdown(nachricht["content"])
 
-# 3. Neues Eingabefeld unten auf der Seite
+# 3. Neues Eingabefeld unten auf der Seite (Bestellung / Chat)
 if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
     # Kunden-Nachricht anzeigen und im Verlauf speichern
     st.session_state.chat_verlauf.append({"role": "user", "content": wunsch})
@@ -347,7 +347,6 @@ if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
             }}
             """
 
-            # System-Prompt + kompletter Chat-Verlauf an die API schicken
             api_messages = [{"role": "system", "content": system_prompt}] + st.session_state.chat_verlauf
 
             response = client.chat.completions.create(
@@ -359,14 +358,12 @@ if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
 
             ki_daten = json.loads(response.choices[0].message.content)
 
-            # Nachschlagewerk bauen
             alle_artikel = (
                 [{**g, "typ": "essen"} for g in speisekarte]
                 + [{**tr, "typ": "getraenk"} for tr in getraenkekarte]
                 + [{**d, "typ": "dessert"} for d in dessertkarte]
             )
 
-            # Antwort-Text für den Chat zusammenbauen & Python rechnen lassen
             antwort_teile = []
             if ki_daten.get("begruessung"):
                 antwort_teile.append(ki_daten["begruessung"])
@@ -401,5 +398,70 @@ if wunsch := st.chat_input("Schreib Luigi deine Nachricht..."):
             fertige_antwort = "\n\n".join(antwort_teile)
             st.markdown(fertige_antwort)
 
-            # Luigis Antwort ebenfalls im Gedächtnis speichern!
             st.session_state.chat_verlauf.append({"role": "assistant", "content": fertige_antwort})
+
+
+# ==============================================================================
+# 4. ZWEITE EINGABE: KUNDENBEWERTUNG (LIKE / DISLIKE) & KOMMENTAR-BEREICH
+# ==============================================================================
+st.divider()
+st.subheader("⭐ Bewertung & Gästebuch")
+
+if "bewertungen" not in st.session_state:
+    st.session_state.bewertungen = []
+
+with st.form("kunden_feedback_form", clear_on_submit=True):
+    bewertung_wahl = st.radio(
+        "Wie zufrieden warst du mit Luigi & deiner Beratung?",
+        options=["👍 Like", "👎 Dislike"],
+        horizontal=True
+    )
+    kommentar_text = st.text_area(
+        "Dein Kommentar an Luigi (Lob, Kritik oder Verbesserungsvorschläge):",
+        placeholder="z. B. Die Empfehlung war super, aber mir hat eine vegetarische Alternative gefehlt..."
+    )
+    absenden = st.form_submit_button("💬 Bewertung & Kommentar absenden")
+
+if absenden:
+    if not kommentar_text.strip() and bewertung_wahl == "👍 Like":
+        kommentar_text = "Toller Service und leckere Empfehlungen!"
+    elif not kommentar_text.strip() and bewertung_wahl == "👎 Dislike":
+        kommentar_text = "Ich war mit der Beratung diesmal leider nicht ganz zufrieden."
+
+    with st.spinner("Luigi liest dein Feedback aufmerksam..."):
+        feedback_prompt = """
+        Du bist Kellner Luigi. Ein Gast hat dir gerade eine Bewertung (Like oder Dislike) und einen Kommentar hinterlassen.
+        
+        DEINE PERSÖNLICHKEIT BEI FEEDBACK:
+        - Selbstkritisch: Wenn der Gast ein Dislike gibt oder Kritik äußert, rede nichts schön, sondern reflektiere ehrlich, was du hättest besser machen können (z. B. besser zuhören, gezielter nachfragen oder passendere Alternativen vorschlagen).
+        - Kompromissfähig: Biete konstruktive Lösungen, Entgegenkommen und konkrete Verbesserungen für das nächste Mal an.
+        - Positiv & herzlich: Bleibe immer optimistisch, dankbar für die ehrliche Rückmeldung und charmant italienisch.
+        - Bei einem Like: Bedanke dich herzlich, bleibe aber bodenständig und offen für weitere Wünsche.
+
+        Antworte direkt als Luigi in 2 bis 4 warmherzigen, natürlichen Sätzen (kein JSON nötig).
+        """
+
+        feedback_nachricht = f"Bewertung des Gastes: {bewertung_wahl}\nKommentar des Gastes: {kommentar_text}"
+
+        feedback_response = client.chat.completions.create(
+            model="meta-llama-3.1-8b-instruct",
+            temperature=0.7,
+            messages=[
+                {"role": "system", "content": feedback_prompt},
+                {"role": "user", "content": feedback_nachricht}
+            ],
+        )
+
+        luigi_reaktion = feedback_response.choices[0].message.content
+
+        st.session_state.bewertungen.insert(0, {
+            "bewertung": bewertung_wahl,
+            "kommentar": kommentar_text,
+            "antwort": luigi_reaktion
+        })
+
+# Bisherige Bewertungen & Luigis selbstkritische Antworten anzeigen
+if st.session_state.bewertungen:
+    st.markdown("### 📝 Bisherige Rückmeldungen")
+    
+    # Kurze Statistik (Likes vs. Dislikes)
