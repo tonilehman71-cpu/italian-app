@@ -7,7 +7,7 @@ import streamlit as st
 from openai import OpenAI
 
 client = OpenAI(
-    api_key=st.secrets["CHATAi_API_KEY"],
+    api_key=st.secrets["CHATAI_API_KEY"],
     base_url="https://academiccloud.de",
 )
 
