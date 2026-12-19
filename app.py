@@ -487,7 +487,7 @@ if st.session_state.bewertungen:
 # QR-CODE GANZ RECHTS OBEN ANZEIGEN
 # ==========================================
 qr = qrcode.QRCode(box_size=8, border=2)
-qr.add_data("https://streamlit.app")  # <-- Hier deine echte App-URL eintragen
+qr.add_data("https://italian-app-jcph2vhyfduauxxsmmx9bk.streamlit.app/")  # <-- Hier deine echte App-URL eintragen
 qr.make(fit=True)
 img = qr.make_image(fill_color="black", back_color="white")
 
