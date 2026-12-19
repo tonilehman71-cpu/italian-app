@@ -483,3 +483,26 @@ if st.session_state.bewertungen:
             st.markdown(f"**{eintrag['bewertung']}** – *Gast schrieb:* „{eintrag['kommentar']}“")
             st.info(f"👨‍🍳 **Luigis Antwort:** {eintrag['antwort']}")
 
+# ==========================================
+# QR-CODE GANZ RECHTS OBEN ANZEIGEN
+# ==========================================
+qr = qrcode.QRCode(box_size=8, border=2)
+qr.add_data("https://streamlit.app")  # <-- Hier deine echte App-URL eintragen
+qr.make(fit=True)
+img = qr.make_image(fill_color="black", back_color="white")
+
+buf = BytesIO()
+img.save(buf, format="PNG")
+qr_base64 = base64.b64encode(buf.getvalue()).decode()
+
+st.markdown(
+    f"""
+    <div style="position: fixed; top: 65px; right: 25px; z-index: 999; background: white; padding: 8px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); text-align: center;">
+        <img src="data:image/png;base64,{qr_base64}" width="110"><br>
+        <span style="font-size: 12px; color: #333; font-weight: bold;">App öffnen</span>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
