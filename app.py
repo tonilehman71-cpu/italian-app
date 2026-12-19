@@ -1,17 +1,18 @@
-
 import json
+import random
+import base64
+from io import BytesIO
+import qrcode
 import streamlit as st
 from openai import OpenAI
 
 client = OpenAI(
-    api_key=st.secrets["CHATAI_API_KEY"],
-        base_url="https://chat-ai.academiccloud.de/v1",
-        )
-
-import random
-import streamlit as st
+    api_key=st.secrets["CHATAi_API_KEY"],
+    base_url="https://academiccloud.de",
+)
 
 st.set_page_config(page_title="Il Mio Menù", page_icon="🍝")
+
 
 st.title("🍝 Italienischer Menü-Berater")
 
